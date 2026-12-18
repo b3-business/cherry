@@ -137,6 +137,32 @@ const zones = await cf.call(listZones, { account_id: "abc" });
 
 ## Features
 
+### Extend an API package with a local route
+
+Suppose your DNS provider adds a zone history endpoint before its Cherry SDK exports a route for it. Keep the SDK's existing routes and define just the new one locally.
+
+```ts
+import { createCherryClient, param, path, route } from "@b3-business/cherry";
+import { getZone, listZones } from "@example/dns-sdk";
+import * as v from "valibot";
+
+const getZoneHistory = route({
+  method: "GET",
+  path: path`/zones/${param("id")}/history`,
+  pathParams: v.object({ id: v.string() }),
+  response: v.array(v.object({ timestamp: v.string(), action: v.string() })),
+});
+
+const dns = createCherryClient({
+  baseUrl: "https://api.example.com",
+  routes: { getZone, listZones, getZoneHistory },
+});
+
+const history = await dns.getZoneHistory({ id: "zone-123" });
+```
+
+Once the SDK exports a compatible `getZoneHistory`, add it to the SDK import and delete the local definition. The client configuration and call sites stay the same.
+
 ### Path Parameters
 
 Use `path` tagged template with `param()` markers for dynamic URL segments:
