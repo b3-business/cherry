@@ -73,6 +73,8 @@ Cherry inverts the architecture:
 
 ## Installation
 
+Cherry requires Valibot `^1.2.0` as a peer dependency.
+
 ```bash
 # npm
 npm install @b3b/cherry valibot

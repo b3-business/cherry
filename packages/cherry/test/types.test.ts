@@ -90,7 +90,7 @@ describe("QueryParamOptions", () => {
     const options: QueryParamOptions = {
       customSerializer: (params) =>
         Object.entries(params)
-          .map(([k, v]) => `${k}=${String(v)}`)
+          .map(([k, value]) => `${k}=${String(value)}`)
           .join("&"),
     };
     // Assert customSerializer is defined before type checks
@@ -410,8 +410,6 @@ describe("RouteTree", () => {
  * This is the core type magic enabling typed client.users.get({id: "1"}).
  */
 describe("RoutesToClient", () => {
-  const _UserRoute: CherryRoute<undefined, undefined, undefined, any> = {} as any;
-
   it("should convert route tree to client method tree", () => {
     type Tree = {
       getUser: CherryRoute<undefined, undefined, undefined, any>;

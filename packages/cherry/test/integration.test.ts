@@ -243,7 +243,7 @@ describe("Integration: neverthrow patterns", () => {
     const result = await client.call(getUser, { id: "999" });
 
     const user = result.match(
-      (user) => user,
+      (found) => found,
       (error) => {
         if (error instanceof HttpError && error.status === 404) {
           return { id: "0", name: "Guest" };

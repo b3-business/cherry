@@ -120,7 +120,7 @@ describe("serializeQueryParams()", () => {
   it("uses custom serializer when provided", () => {
     const customSerializer = (params: Record<string, unknown>) =>
       Object.entries(params)
-        .map(([k, v]) => `custom_${k}=${String(v)}`)
+        .map(([k, value]) => `custom_${k}=${String(value)}`)
         .join("&");
 
     const result = serializeQueryParams({ page: 1 }, { customSerializer });
@@ -312,8 +312,8 @@ describe("createCherryClient()", () => {
 
     expect(result.isErr()).toBe(true);
     if (result.isErr()) {
-      expect(result.error).toBeInstanceOf(HttpError);
-      expect((result.error as HttpError).status).toBe(404);
+      if (!(result.error instanceof HttpError)) throw result.error;
+      expect(result.error.status).toBe(404);
     }
   });
 
@@ -330,9 +330,9 @@ describe("createCherryClient()", () => {
 
     expect(result.isErr()).toBe(true);
     if (result.isErr()) {
-      expect(result.error).toBeInstanceOf(HttpError);
-      expect((result.error as HttpError).status).toBe(500);
-      expect((result.error as HttpError).retryable).toBe(true);
+      if (!(result.error instanceof HttpError)) throw result.error;
+      expect(result.error.status).toBe(500);
+      expect(result.error.retryable).toBe(true);
     }
   });
 
@@ -356,8 +356,8 @@ describe("createCherryClient()", () => {
 
     expect(result.isErr()).toBe(true);
     if (result.isErr()) {
-      expect(result.error).toBeInstanceOf(ValidationError);
-      expect((result.error as ValidationError).target).toBe("request");
+      if (!(result.error instanceof ValidationError)) throw result.error;
+      expect(result.error.target).toBe("request");
     }
   });
 
@@ -380,8 +380,8 @@ describe("createCherryClient()", () => {
 
     expect(result.isErr()).toBe(true);
     if (result.isErr()) {
-      expect(result.error).toBeInstanceOf(ValidationError);
-      expect((result.error as ValidationError).target).toBe("response");
+      if (!(result.error instanceof ValidationError)) throw result.error;
+      expect(result.error.target).toBe("response");
     }
   });
 

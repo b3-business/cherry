@@ -1,0 +1,30 @@
+name: Valibot compatibility
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        valibot: ["1.2.0", "locked"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - name: Test Cherry with Valibot ${{ matrix.valibot }}
+        working-directory: packages/cherry
+        run: |
+          if [[ "${{ matrix.valibot }}" != "locked" ]]; then
+            bun add --dev --exact valibot@${{ matrix.valibot }}
+          fi
+          bun run check
+          bun run typecheck:tsc
+          bun test
+          bun run build
