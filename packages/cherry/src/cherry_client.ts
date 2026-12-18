@@ -4,6 +4,7 @@ import { ResultAsync } from "neverthrow";
 import * as v from "valibot";
 import type {
   AnyCherryRoute,
+  ExpectedErrors,
   CherryResult,
   InferRouteInput,
   InferRouteOutput,
@@ -17,6 +18,8 @@ import type {
 } from "./types";
 import {
   HttpError,
+  ExpectedHttpError,
+  type MatchFailure,
   ValidationError,
   NetworkError,
   SerializationError,
@@ -81,6 +84,34 @@ export function serializeQueryParams(
   }
 
   return searchParams.toString();
+}
+
+async function readHttpError(response: Response, schemas?: ExpectedErrors): Promise<HttpError> {
+  const { status } = response;
+  const schema = schemas?.[status];
+  const body = await response.text().catch(() => undefined);
+  if (!schema) return new HttpError(status, response.statusText, body);
+
+  // Neither server text nor parser diagnostics may expose a challenge or token.
+  const fallback = (reason: MatchFailure) =>
+    new HttpError(status, "", undefined, undefined, reason);
+  if (body === undefined) return fallback("unreadable");
+  if (!body.trim()) return fallback("empty");
+
+  let json: unknown;
+  try {
+    json = JSON.parse(body);
+  } catch {
+    return fallback("invalid-json");
+  }
+
+  try {
+    const parsed = v.safeParse(schema, json);
+    if (parsed.success) return new ExpectedHttpError(status, parsed.output);
+  } catch {
+    // User checks and transformations can throw errors containing the input.
+  }
+  return fallback("schema-mismatch");
 }
 
 export function createCherryClient<TRoutes extends RouteTree | undefined = undefined>(
@@ -183,8 +214,7 @@ export function createCherryClient<TRoutes extends RouteTree | undefined = undef
     }
 
     if (!response.ok) {
-      const body = await response.text().catch(() => undefined);
-      throw new HttpError(response.status, response.statusText, body);
+      throw await readHttpError(response, route.expectedErrors);
     }
 
     const json = await response.json();

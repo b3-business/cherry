@@ -1,8 +1,18 @@
 import type { BaseSchema, InferInput, InferOutput } from "valibot";
 import type { ResultAsync } from "neverthrow";
-import type { CherryError } from "./errors";
+import type {
+  CherryError,
+  ExpectedHttpError,
+  HttpError,
+  NetworkError,
+  SerializationError,
+  UnknownCherryError,
+  ValidationError,
+} from "./errors";
 
 type AnySchema = BaseSchema<any, any, any>;
+
+export type ExpectedErrors = Record<number, AnySchema>;
 
 export type CherryHeaderSchema = BaseSchema<any, Record<string, string | undefined>, any> & {
   entries: object;
@@ -28,6 +38,7 @@ export type CherryRoute<
   THeaders extends CherryHeaderSchema | undefined = undefined,
   TMode extends "grouped" | undefined = undefined,
   TCookies extends CherryCookieSchema | undefined = undefined,
+  TErrors extends ExpectedErrors | undefined = undefined,
 > = {
   method: HttpMethod;
   path: PathTemplate;
@@ -39,6 +50,7 @@ export type CherryRoute<
   cookieParams?: TCookies;
   inputMode?: TMode;
   response: TResponse;
+  expectedErrors?: TErrors;
   queryParamOptions?: QueryParamOptions;
   description?: string;
 };
@@ -49,7 +61,7 @@ export type QueryParamOptions = {
   customSerializer?: (params: Record<string, unknown>) => string;
 };
 
-export type AnyCherryRoute = CherryRoute<any, any, any, any, any, any, any>;
+export type AnyCherryRoute = CherryRoute<any, any, any, any, any, any, any, any>;
 
 type Prettify<T> = { [K in keyof T]: T[K] } & {};
 
@@ -100,7 +112,31 @@ export type InferRouteOutput<T extends AnyCherryRoute> = T["response"] extends A
   : never;
 
 /** Cherry result type - always ResultAsync */
-export type CherryResult<T> = ResultAsync<T, CherryError>;
+export type CherryResult<T, E extends CherryError = CherryError> = ResultAsync<T, E>;
+
+type StatusCode<K> = K extends number ? K : K extends `${infer S extends number}` ? S : never;
+
+type ExpectedErrorUnion<M> = {
+  [K in keyof M]-?: M[K] extends AnySchema
+    ? ExpectedHttpError<StatusCode<K>, InferOutput<M[K]>>
+    : never;
+}[keyof M];
+
+export type InferRouteError<T extends AnyCherryRoute> = T extends { expectedErrors?: infer M }
+  ? [M] extends [undefined]
+    ? CherryError
+    : | HttpError
+      | NetworkError
+      | SerializationError
+      | ValidationError
+      | UnknownCherryError
+      | ExpectedErrorUnion<NonNullable<M>>
+  : CherryError;
+
+export type InferRouteResult<T extends AnyCherryRoute> = CherryResult<
+  InferRouteOutput<T>,
+  InferRouteError<T>
+>;
 
 /** Fetcher request shape (extensible for middleware) */
 export type FetchRequest = {
@@ -129,15 +165,15 @@ export type Client<TRoutes extends RouteTree | undefined = undefined> = {
   call: <T extends AnyCherryRoute>(
     route: T,
     ...args: InferRouteInput<T> extends void ? [] : [params: InferRouteInput<T>]
-  ) => CherryResult<InferRouteOutput<T>>;
+  ) => InferRouteResult<T>;
 } & (TRoutes extends RouteTree ? RoutesToClient<TRoutes> : {});
 
 /** Convert a nested route tree into a nested client method tree */
 export type RoutesToClient<TRoutes extends RouteTree> = {
   [K in keyof TRoutes]: TRoutes[K] extends AnyCherryRoute
     ? InferRouteInput<TRoutes[K]> extends void
-      ? () => CherryResult<InferRouteOutput<TRoutes[K]>>
-      : (params: InferRouteInput<TRoutes[K]>) => CherryResult<InferRouteOutput<TRoutes[K]>>
+      ? () => InferRouteResult<TRoutes[K]>
+      : (params: InferRouteInput<TRoutes[K]>) => InferRouteResult<TRoutes[K]>
     : TRoutes[K] extends RouteTree
       ? RoutesToClient<TRoutes[K]>
       : never;

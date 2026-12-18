@@ -11,6 +11,8 @@ export abstract class CherryError extends Error {
   }
 }
 
+export type MatchFailure = "empty" | "invalid-json" | "schema-mismatch" | "unreadable";
+
 /** HTTP response errors (4xx, 5xx) */
 export class HttpError extends CherryError {
   readonly type = "HttpError";
@@ -21,10 +23,35 @@ export class HttpError extends CherryError {
     public readonly statusText: string,
     public readonly body?: unknown,
     cause?: unknown,
+    public readonly matchFailure?: MatchFailure,
   ) {
     super(`HTTP ${status}: ${statusText}`, { cause });
     this.retryable = status >= 500 || status === 429;
   }
+}
+
+/** A validated HTTP error. Keep payloads out of enumerable properties and logs. */
+export class ExpectedHttpError<S extends number = number, D = unknown> extends HttpError {
+  declare readonly status: S;
+  readonly #data: D;
+
+  constructor(status: S, data: D) {
+    super(status, "");
+    this.#data = data;
+  }
+
+  get data(): D {
+    return this.#data;
+  }
+}
+
+export function isExpectedHttpError<E>(
+  error: E,
+): error is E &
+  ([Extract<E, ExpectedHttpError>] extends [never]
+    ? ExpectedHttpError
+    : Extract<E, ExpectedHttpError>) {
+  return error instanceof ExpectedHttpError;
 }
 
 /** Valibot validation errors */

@@ -1,7 +1,7 @@
 import { checkCookieNames } from "./cookies";
 import * as v from "valibot";
 import { checkHeaderNames } from "./headers";
-import type { CherryRoute, CherryHeaderSchema, CherryCookieSchema } from "./types";
+import type { ExpectedErrors, CherryRoute, CherryHeaderSchema, CherryCookieSchema } from "./types";
 
 const HttpMethodSchema = v.picklist(["GET", "POST", "PUT", "PATCH", "DELETE"]);
 
@@ -13,11 +13,38 @@ export function route<
   THeaders extends CherryHeaderSchema | undefined = undefined,
   TMode extends "grouped" | undefined = undefined,
   TCookies extends CherryCookieSchema | undefined = undefined,
+  TErrors extends ExpectedErrors | undefined = undefined,
 >(
-  config: CherryRoute<TPathParams, TQueryParams, TBodyParams, TResponse, THeaders, TMode, TCookies>,
-): CherryRoute<TPathParams, TQueryParams, TBodyParams, TResponse, THeaders, TMode, TCookies> {
+  config: CherryRoute<
+    TPathParams,
+    TQueryParams,
+    TBodyParams,
+    TResponse,
+    THeaders,
+    TMode,
+    TCookies,
+    TErrors
+  >,
+): CherryRoute<
+  TPathParams,
+  TQueryParams,
+  TBodyParams,
+  TResponse,
+  THeaders,
+  TMode,
+  TCookies,
+  TErrors
+> {
   // validate HTTP method
   v.parse(HttpMethodSchema, config.method);
+
+  for (const status of Object.keys(config.expectedErrors ?? {})) {
+    if (!/^[45]\d{2}$/.test(status)) {
+      throw new Error(
+        `Invalid expectedErrors status "${status}". Use an HTTP status from 400 to 599.`,
+      );
+    }
+  }
 
   // validate availability and content of pathParams schema, if needed
   if (config.path.paramNames.length > 0) {

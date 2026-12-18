@@ -558,6 +558,52 @@ if (result.isErr()) {
 }
 ```
 
+### Expected HTTP errors
+
+Use `expectedErrors` to recognize JSON responses for individual HTTP statuses
+from 400 through 599. A match stays in the `Err` branch and is also an
+`instanceof HttpError`. Both `client.call()` and generated methods infer
+the validated output for each status.
+
+```ts
+import { isExpectedHttpError, path, route } from "@b3-business/cherry";
+import * as v from "valibot";
+
+const getProfile = route({
+  method: "GET",
+  path: path`/profile`,
+  response: v.object({ name: v.string() }),
+  expectedErrors: {
+    401: v.object({ challengeId: v.pipe(v.string(), v.nonEmpty()) }),
+    429: v.object({ retryAfterSeconds: v.number() }),
+  },
+});
+
+const result = await client.call(getProfile);
+if (result.isErr() && isExpectedHttpError(result.error)) {
+  const error = result.error;
+  if (error.status === 401) {
+    // error.data.challengeId is a string
+  } else {
+    // error.data.retryAfterSeconds is a number
+  }
+}
+```
+
+Use `v.check()` for additional conditions and `v.union()` or `v.variant()`
+for multiple payloads at one status. Cherry parses JSON regardless of the
+Content-Type header. A failed match returns a regular `HttpError` with
+`matchFailure` set to `empty`, `unreadable`, `invalid-json`, or
+`schema-mismatch`. The latter includes exceptions from schema callbacks.
+
+For configured statuses Cherry discards the raw body and clears `statusText`
+even on a failed match. Validated `data` is excluded from JSON serialization
+but may contain secrets. Avoid logging it. Unconfigured statuses retain
+the original text in `body` and `statusText`.
+
+Use `InferRouteError<typeof getProfile>` and `InferRouteResult<typeof getProfile>`
+to preserve the error types in wrappers.
+
 ### Type Inference Utilities
 
 Extract input/output types from route definitions:
