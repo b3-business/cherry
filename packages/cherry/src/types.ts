@@ -4,6 +4,10 @@ import type { CherryError } from "./errors";
 
 type AnySchema = BaseSchema<any, any, any>;
 
+export type HeaderSchema = BaseSchema<any, Record<string, string | undefined>, any> & {
+  entries: object;
+};
+
 /** HTTP methods supported by Cherry */
 export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
@@ -19,12 +23,16 @@ export type CherryRoute<
   TQueryParams extends AnySchema | undefined = undefined,
   TBodyParams extends AnySchema | undefined = undefined,
   TResponse extends AnySchema = AnySchema,
+  THeaders extends HeaderSchema | undefined = undefined,
+  TMode extends "grouped" | undefined = undefined,
 > = {
   method: HttpMethod;
   path: PathTemplate;
   pathParams?: TPathParams;
   queryParams?: TQueryParams;
   bodyParams?: TBodyParams;
+  headerParams?: THeaders;
+  inputMode?: TMode;
   response: TResponse;
   queryParamOptions?: QueryParamOptions;
   description?: string;
@@ -36,7 +44,7 @@ export type QueryParamOptions = {
   customSerializer?: (params: Record<string, unknown>) => string;
 };
 
-type AnyCherryRoute = CherryRoute<any, any, any, any>;
+export type AnyCherryRoute = CherryRoute<any, any, any, any, any, any>;
 
 type Prettify<T> = { [K in keyof T]: T[K] } & {};
 
@@ -47,14 +55,31 @@ type InferSchemaInput<T> = T extends AnySchema ? InferInput<T> : {};
 type BuildRouteInputFromProps<TPathParams, TQueryParams, TBodyParams> =
   InferSchemaInput<TPathParams> & InferSchemaInput<TQueryParams> & InferSchemaInput<TBodyParams>;
 
+type Group<Key extends string, Schema> = Schema extends AnySchema
+  ? { [K in Key]: InferInput<Schema> }
+  : {};
+
+type GroupedInput<P, Q, B, H> = Prettify<
+  Group<"path", P> & Group<"query", Q> & Group<"body", B> & Group<"headers", H>
+>;
+
+type FlatInput<P, Q, B> =
+  IsEmptyObject<BuildRouteInputFromProps<P, Q, B>> extends true
+    ? void
+    : Prettify<BuildRouteInputFromProps<P, Q, B>>;
+
 export type InferRouteInput<T> = T extends {
   pathParams?: infer TPath;
   queryParams?: infer TQuery;
   bodyParams?: infer TBody;
+  headerParams?: infer H;
+  inputMode?: infer Mode;
 }
-  ? IsEmptyObject<BuildRouteInputFromProps<TPath, TQuery, TBody>> extends true
-    ? void
-    : Prettify<BuildRouteInputFromProps<TPath, TQuery, TBody>>
+  ? H extends HeaderSchema
+    ? GroupedInput<TPath, TQuery, TBody, H>
+    : Mode extends "grouped"
+      ? GroupedInput<TPath, TQuery, TBody, undefined>
+      : FlatInput<TPath, TQuery, TBody>
   : never;
 
 /** Infer response output from a route */
@@ -83,6 +108,7 @@ export type RouteTree = {
 export type ClientConfig<TRoutes extends RouteTree | undefined = undefined> = {
   baseUrl: string;
   headers?: () => Record<string, string> | Promise<Record<string, string>>;
+  reservedHeaders?: readonly string[];
   fetcher?: Fetcher;
   routes?: TRoutes;
 };
