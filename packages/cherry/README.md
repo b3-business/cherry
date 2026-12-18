@@ -339,6 +339,41 @@ object. Use grouped input when names overlap or schemas preserve unknown keys.
   operation values colliding with client or reserved names, invalid header
   values, and schema failures return a request `ValidationError` before fetch.
 
+### Operation cookies
+
+Declare caller-supplied cookies with `cookieParams`. Like `headerParams`,
+this enables grouped input for the entire route.
+
+```ts
+const getItem = route({
+  method: "GET",
+  path: path`/items/${param("id")}`,
+  pathParams: v.object({ id: v.number() }),
+  cookieParams: v.object({ locale: v.optional(v.string()) }),
+  response: v.object({ id: v.number() }),
+});
+
+const client = createCherryClient({
+  baseUrl: "https://api.example.com",
+  headers: () => ({ Cookie: "session=abc==" }),
+});
+
+await client.call(getItem, { path: { id: 1 }, cookies: { locale: "de DE" } });
+// The fetcher receives Cookie: session=abc==; locale=de%20DE
+```
+
+Pass raw values. Cherry applies `encodeURIComponent` to each validated string
+and preserves existing client values. Use `cookies: {}` to omit optional cookies.
+Undefined values are skipped and empty strings produce `name=`.
+When merging, malformed client cookies, duplicate cookie names (case-sensitive)
+and a fetcher reservation for `Cookie` fail before fetch. If no operation cookies
+are emitted, Cherry leaves the client header alone.
+
+Use a server runtime or a fetcher that supports sending the request header.
+Browser Fetch controls cookies itself and can silently omit a manually supplied
+`Cookie` header. Cherry does not change `credentials`, store cookies, or process
+`Set-Cookie` responses. Manage sessions in the client or fetcher.
+
 ### Dynamic Headers
 
 Provide headers dynamically (supports async for token refresh):
