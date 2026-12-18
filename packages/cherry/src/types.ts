@@ -8,6 +8,8 @@ export type CherryHeaderSchema = BaseSchema<any, Record<string, string | undefin
   entries: object;
 };
 
+export type CherryCookieSchema = CherryHeaderSchema;
+
 /** HTTP methods supported by Cherry */
 export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
@@ -25,6 +27,7 @@ export type CherryRoute<
   TResponse extends AnySchema = AnySchema,
   THeaders extends CherryHeaderSchema | undefined = undefined,
   TMode extends "grouped" | undefined = undefined,
+  TCookies extends CherryCookieSchema | undefined = undefined,
 > = {
   method: HttpMethod;
   path: PathTemplate;
@@ -32,6 +35,7 @@ export type CherryRoute<
   queryParams?: TQueryParams;
   bodyParams?: TBodyParams;
   headerParams?: THeaders;
+  cookieParams?: TCookies;
   inputMode?: TMode;
   response: TResponse;
   queryParamOptions?: QueryParamOptions;
@@ -44,7 +48,7 @@ export type QueryParamOptions = {
   customSerializer?: (params: Record<string, unknown>) => string;
 };
 
-export type AnyCherryRoute = CherryRoute<any, any, any, any, any, any>;
+export type AnyCherryRoute = CherryRoute<any, any, any, any, any, any, any>;
 
 type Prettify<T> = { [K in keyof T]: T[K] } & {};
 
@@ -59,8 +63,12 @@ type Group<Key extends string, Schema> = Schema extends AnySchema
   ? { [K in Key]: InferInput<Schema> }
   : {};
 
-type GroupedInput<P, Q, B, H> = Prettify<
-  Group<"path", P> & Group<"query", Q> & Group<"body", B> & Group<"headers", H>
+type GroupedInput<P, Q, B, H, C> = Prettify<
+  Group<"path", P> &
+    Group<"query", Q> &
+    Group<"body", B> &
+    Group<"headers", H> &
+    Group<"cookies", C>
 >;
 
 type FlatInput<P, Q, B> =
@@ -73,13 +81,16 @@ export type InferRouteInput<T> = T extends {
   queryParams?: infer TQuery;
   bodyParams?: infer TBody;
   headerParams?: infer H;
+  cookieParams?: infer C;
   inputMode?: infer Mode;
 }
   ? H extends CherryHeaderSchema
-    ? GroupedInput<TPath, TQuery, TBody, H>
-    : Mode extends "grouped"
-      ? GroupedInput<TPath, TQuery, TBody, undefined>
-      : FlatInput<TPath, TQuery, TBody>
+    ? GroupedInput<TPath, TQuery, TBody, H, C>
+    : C extends CherryCookieSchema
+      ? GroupedInput<TPath, TQuery, TBody, H, C>
+      : Mode extends "grouped"
+        ? GroupedInput<TPath, TQuery, TBody, H, C>
+        : FlatInput<TPath, TQuery, TBody>
   : never;
 
 /** Infer response output from a route */

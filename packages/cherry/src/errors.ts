@@ -57,7 +57,7 @@ export class SerializationError extends CherryError {
   readonly retryable = false;
 
   constructor(
-    public readonly target: "query" | "body",
+    public readonly target: "query" | "body" | "cookie",
     public readonly key: string,
     cause?: unknown,
   ) {

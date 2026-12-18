@@ -1,3 +1,4 @@
+import { serializeCookies, mergeCookies } from "./cookies";
 import { checkHeaderNames, checkHeaderFields, mergeHeaders } from "./headers";
 import { ResultAsync } from "neverthrow";
 import * as v from "valibot";
@@ -104,8 +105,11 @@ export function createCherryClient<TRoutes extends RouteTree | undefined = undef
     route: T,
     params: InferRouteInput<T>,
   ): Promise<InferRouteOutput<T>> {
-    const grouped = route.inputMode === "grouped" || !!route.headerParams;
+    const grouped = route.inputMode === "grouped" || !!route.headerParams || !!route.cookieParams;
     const input = params as Record<string, unknown> | undefined;
+    const cookies = route.cookieParams
+      ? serializeCookies(route.cookieParams, input?.cookies)
+      : undefined;
     let operationHeaders: Record<string, unknown> = {};
     if (route.headerParams) {
       const schema = route.headerParams;
@@ -156,6 +160,7 @@ export function createCherryClient<TRoutes extends RouteTree | undefined = undef
       config.reservedHeaders,
     );
 
+    if (cookies) mergeCookies(headers, cookies, config.reservedHeaders);
     const init: RequestInit = {
       method: route.method,
       headers,
