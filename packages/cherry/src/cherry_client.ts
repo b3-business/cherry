@@ -1,7 +1,9 @@
+import { serializeCookies, mergeCookies } from "./cookies";
+import { checkHeaderNames, checkHeaderFields, mergeHeaders } from "./headers";
 import { ResultAsync } from "neverthrow";
 import * as v from "valibot";
 import type {
-  CherryRoute,
+  AnyCherryRoute,
   CherryResult,
   InferRouteInput,
   InferRouteOutput,
@@ -86,7 +88,7 @@ export function createCherryClient<TRoutes extends RouteTree | undefined = undef
 ): Client<TRoutes> {
   const fetcher = config.fetcher ?? defaultFetcher;
 
-  function call<T extends CherryRoute<any, any, any, any>>(
+  function call<T extends AnyCherryRoute>(
     route: T,
     params: InferRouteInput<T>,
   ): CherryResult<InferRouteOutput<T>> {
@@ -99,27 +101,44 @@ export function createCherryClient<TRoutes extends RouteTree | undefined = undef
     });
   }
 
-  async function executeRoute<T extends CherryRoute<any, any, any, any>>(
+  async function executeRoute<T extends AnyCherryRoute>(
     route: T,
     params: InferRouteInput<T>,
   ): Promise<InferRouteOutput<T>> {
+    const grouped = route.inputMode === "grouped" || !!route.headerParams || !!route.cookieParams;
+    const input = params as Record<string, unknown> | undefined;
+    const cookies = route.cookieParams
+      ? serializeCookies(route.cookieParams, input?.cookies)
+      : undefined;
+    let operationHeaders: Record<string, unknown> = {};
+    if (route.headerParams) {
+      const schema = route.headerParams;
+      checkHeaderNames(schema.entries);
+      const values = input?.headers;
+      checkHeaderFields(schema.entries, values);
+      const result = v.safeParse(schema, values);
+      if (!result.success) throw new ValidationError("request", result.issues);
+      checkHeaderFields(schema.entries, result.output);
+      operationHeaders = result.output;
+    }
+
     let pathParams: Record<string, unknown> = {};
     if (route.pathParams) {
-      const result = v.safeParse(route.pathParams, params);
+      const result = v.safeParse(route.pathParams, grouped ? input?.path : params);
       if (!result.success) throw new ValidationError("request", result.issues);
       pathParams = result.output;
     }
 
     let queryParams: Record<string, unknown> = {};
     if (route.queryParams) {
-      const result = v.safeParse(route.queryParams, params);
+      const result = v.safeParse(route.queryParams, grouped ? input?.query : params);
       if (!result.success) throw new ValidationError("request", result.issues);
       queryParams = result.output;
     }
 
     let bodyParams: Record<string, unknown> | undefined;
     if (route.bodyParams) {
-      const result = v.safeParse(route.bodyParams, params);
+      const result = v.safeParse(route.bodyParams, grouped ? input?.body : params);
       if (!result.success) throw new ValidationError("request", result.issues);
       bodyParams = result.output;
     }
@@ -135,11 +154,13 @@ export function createCherryClient<TRoutes extends RouteTree | undefined = undef
       fullUrl.search = serializeQueryParams(queryParams, route.queryParamOptions);
     }
 
-    const headers: Record<string, string> = {
-      "Content-Type": "application/json",
-      ...(await config.headers?.()),
-    };
+    const headers = mergeHeaders(
+      await config.headers?.(),
+      operationHeaders,
+      config.reservedHeaders,
+    );
 
+    if (cookies) mergeCookies(headers, cookies, config.reservedHeaders);
     const init: RequestInit = {
       method: route.method,
       headers,
