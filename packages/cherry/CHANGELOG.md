@@ -5,7 +5,8 @@
 ### Patch Changes
 
 - Fix direct Node.js imports by exporting compiled JavaScript and its TypeScript declarations from the npm package.
-- d05c37a: Restrict the Valibot peer dependency from `>=1.2.0` to `^1.2.0` to avoid accepting untested future major versions.
+- Support typed request headers and cookies in route definitions.
+- Restrict the Valibot peer dependency from `>=1.2.0` to `^1.2.0` to avoid accepting untested future major versions.
 
 ## [0.3.3] - 2026-02-23
 
