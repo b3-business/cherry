@@ -10,8 +10,4 @@ export default defineConfig({
   target: "es2022",
   platform: "neutral",
   deps: { neverBundle: ["valibot", "neverthrow"] },
-  exports: {
-    // links my source files in the main package.json while developing, only links dist when building prod
-    devExports: true,
-  }
 });

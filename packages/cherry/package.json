@@ -1,6 +1,6 @@
 {
   "name": "@b3-business/cherry",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "description": "A tree-shakeable, minimal API client factory. Import only the routes you need — nothing more.",
   "repository": {
     "type": "git",
@@ -10,7 +10,10 @@
   "type": "module",
   "types": "./dist/index.d.ts",
   "exports": {
-    ".": "./src/index.ts",
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [
@@ -42,11 +45,5 @@
     "tsdown": "^0.23.10",
     "typescript": "^6.0.3",
     "valibot": "^1.6.0"
-  },
-  "publishConfig": {
-    "exports": {
-      ".": "./dist/index.js",
-      "./package.json": "./package.json"
-    }
   }
 }

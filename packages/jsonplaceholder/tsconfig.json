@@ -4,6 +4,7 @@
     "module": "ESNext",
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "moduleResolution": "bundler",
+    "paths": { "@b3-business/cherry": ["../cherry/src/index.ts"] },
     "resolveJsonModule": true,
     "allowJs": true,
     "checkJs": false,

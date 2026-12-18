@@ -10,9 +10,12 @@ A tree-shakeable, minimal API client factory. Import only the routes you need â€
 
 ---
 
-## Latest Changelog - 0.3.3
+## Latest Changelog - 0.3.4
 
-- Changed: `valibot` is now a peer dependency with version policy `>=1.2.0`
+### Patch Changes
+
+- Fix direct Node.js imports by exporting compiled JavaScript and its TypeScript declarations from the npm package.
+- d05c37a: Restrict the Valibot peer dependency from `>=1.2.0` to `^1.2.0` to avoid accepting untested future major versions.
 
 See [CHANGELOG.md](https://github.com/b3-business/cherry/blob/main/packages/cherry/CHANGELOG.md) for full history.
 
@@ -491,10 +494,9 @@ Publishing to npm and JSR uses **trusted OIDC publishing** via GitHub Actions - 
 1. Run `bun run changeset` at the repository root for each user-facing change. Select
    `@b3-business/cherry`, choose the bump and commit the generated Markdown file.
    Private examples are excluded.
-2. On pushes to `main`, Changesets opens or updates a version PR. Enable GitHub Actions
-   permission to create pull requests in repository settings. The PR runs
-   `bun run version-packages` to consume changesets, update the package version,
-   changelog, JSR manifest, README and lockfile. Review and merge it.
+2. To prepare a release, run `bun run version-packages` locally at the repository root.
+   Review the consumed changesets and the updates to the package version, changelog,
+   JSR manifest, README and lockfile. Commit the changes and merge them into `main`.
 3. Tag the merged release commit with the exact package version (without a v prefix)
    and push that tag, e.g. `git tag 0.3.4 <commit>` then `git push origin 0.3.4`.
    Tags matching `0.*` or `1.*` trigger npm and JSR publication.

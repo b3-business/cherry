@@ -17,7 +17,7 @@
     },
     "packages/cherry": {
       "name": "@b3-business/cherry",
-      "version": "0.3.3",
+      "version": "0.3.4",
       "dependencies": {
         "neverthrow": "^8.2.0",
       },
