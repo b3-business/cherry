@@ -4,7 +4,7 @@ import type { CherryError } from "./errors";
 
 type AnySchema = BaseSchema<any, any, any>;
 
-export type HeaderSchema = BaseSchema<any, Record<string, string | undefined>, any> & {
+export type CherryHeaderSchema = BaseSchema<any, Record<string, string | undefined>, any> & {
   entries: object;
 };
 
@@ -23,7 +23,7 @@ export type CherryRoute<
   TQueryParams extends AnySchema | undefined = undefined,
   TBodyParams extends AnySchema | undefined = undefined,
   TResponse extends AnySchema = AnySchema,
-  THeaders extends HeaderSchema | undefined = undefined,
+  THeaders extends CherryHeaderSchema | undefined = undefined,
   TMode extends "grouped" | undefined = undefined,
 > = {
   method: HttpMethod;
@@ -75,7 +75,7 @@ export type InferRouteInput<T> = T extends {
   headerParams?: infer H;
   inputMode?: infer Mode;
 }
-  ? H extends HeaderSchema
+  ? H extends CherryHeaderSchema
     ? GroupedInput<TPath, TQuery, TBody, H>
     : Mode extends "grouped"
       ? GroupedInput<TPath, TQuery, TBody, undefined>

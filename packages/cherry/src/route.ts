@@ -1,6 +1,6 @@
 import * as v from "valibot";
 import { checkHeaderNames } from "./headers";
-import type { CherryRoute, HeaderSchema } from "./types";
+import type { CherryRoute, CherryHeaderSchema } from "./types";
 
 const HttpMethodSchema = v.picklist(["GET", "POST", "PUT", "PATCH", "DELETE"]);
 
@@ -9,7 +9,7 @@ export function route<
   TQueryParams extends v.BaseSchema<any, any, any> | undefined = undefined,
   TBodyParams extends v.BaseSchema<any, any, any> | undefined = undefined,
   TResponse extends v.BaseSchema<any, any, any> = v.BaseSchema<any, any, any>,
-  THeaders extends HeaderSchema | undefined = undefined,
+  THeaders extends CherryHeaderSchema | undefined = undefined,
   TMode extends "grouped" | undefined = undefined,
 >(
   config: CherryRoute<TPathParams, TQueryParams, TBodyParams, TResponse, THeaders, TMode>,
