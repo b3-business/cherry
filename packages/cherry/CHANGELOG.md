@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0
+
+### Minor Changes
+
+- Add per-route `expectedErrors` schemas and typed `ExpectedHttpError` results. Configured statuses omit raw response text and expose safe diagnostics when matching fails.
+- Document and test top-level JSON array request bodies, including grouped requests with path parameters.
+
 ## 0.3.4
 
 ### Patch Changes

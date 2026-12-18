@@ -10,13 +10,12 @@ A tree-shakeable, minimal API client factory. Import only the routes you need â€
 
 ---
 
-## Latest Changelog - 0.3.4
+## Latest Changelog - 0.4.0
 
-### Patch Changes
+### Minor Changes
 
-- Fix direct Node.js imports by exporting compiled JavaScript and its TypeScript declarations from the npm package.
-- Support typed request headers and cookies in route definitions.
-- Restrict the Valibot peer dependency from `>=1.2.0` to `^1.2.0` to avoid accepting untested future major versions.
+- Add per-route `expectedErrors` schemas and typed `ExpectedHttpError` results. Configured statuses omit raw response text and expose safe diagnostics when matching fails.
+- Document and test top-level JSON array request bodies, including grouped requests with path parameters.
 
 See [CHANGELOG.md](https://github.com/b3-business/cherry/blob/main/packages/cherry/CHANGELOG.md) for full history.
 
