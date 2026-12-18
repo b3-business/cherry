@@ -5,6 +5,8 @@
     "packages/*"
   ],
   "scripts": {
+    "changeset": "changeset",
+    "version-packages": "changeset version && bun scripts/sync-release.ts && bun install --lockfile-only",
     "check": "bun run --filter '*' check",
     "typecheck": "bun run --filter '*' typecheck",
     "typecheck:tsc": "bun run --filter '*' typecheck:tsc",
@@ -17,6 +19,7 @@
     "test:prod": "bun run scripts/test-examples-prod.bun.ts"
   },
   "devDependencies": {
+    "@changesets/cli": "^3.2.0",
     "@types/bun": "^1.4.5",
     "@typescript/native-preview": "^7.0.0-dev.20260707.2",
     "npm-run-all2": "^9.1.0",

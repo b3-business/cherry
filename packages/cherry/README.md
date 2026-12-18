@@ -488,15 +488,16 @@ const mismatch = route({
 
 Publishing to npm and JSR uses **trusted OIDC publishing** via GitHub Actions - no tokens required. Manual `npm publish` or `jsr publish` will not work locally.
 
-To release a new version:
-1. Update version in `package.json` and `jsr.json`
-2. Update `CHANGELOG.md` and README (Latest Changelog section)
-3. Commit, tag, and push:
-   ```bash
-   git add -A && git commit -m "release: X.Y.Z" && git tag X.Y.Z && git push && git push --tags
-   ```
-
-The GitHub Actions workflow will automatically publish to both npm and JSR.
+1. Run `bun run changeset` at the repository root for each user-facing change. Select
+   `@b3-business/cherry`, choose the bump and commit the generated Markdown file.
+   Private examples are excluded.
+2. On pushes to `main`, Changesets opens or updates a version PR. Enable GitHub Actions
+   permission to create pull requests in repository settings. The PR runs
+   `bun run version-packages` to consume changesets, update the package version,
+   changelog, JSR manifest, README and lockfile. Review and merge it.
+3. Tag the merged release commit with the exact package version (without a v prefix)
+   and push that tag, e.g. `git tag 0.3.4 <commit>` then `git push origin 0.3.4`.
+   Tags matching `0.*` or `1.*` trigger npm and JSR publication.
 
 ### Dry-run Scripts
 
