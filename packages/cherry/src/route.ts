@@ -1,5 +1,6 @@
 import * as v from "valibot";
-import type { CherryRoute } from "./types";
+import { checkHeaderNames } from "./headers";
+import type { CherryRoute, CherryHeaderSchema } from "./types";
 
 const HttpMethodSchema = v.picklist(["GET", "POST", "PUT", "PATCH", "DELETE"]);
 
@@ -8,9 +9,11 @@ export function route<
   TQueryParams extends v.BaseSchema<any, any, any> | undefined = undefined,
   TBodyParams extends v.BaseSchema<any, any, any> | undefined = undefined,
   TResponse extends v.BaseSchema<any, any, any> = v.BaseSchema<any, any, any>,
+  THeaders extends CherryHeaderSchema | undefined = undefined,
+  TMode extends "grouped" | undefined = undefined,
 >(
-  config: CherryRoute<TPathParams, TQueryParams, TBodyParams, TResponse>,
-): CherryRoute<TPathParams, TQueryParams, TBodyParams, TResponse> {
+  config: CherryRoute<TPathParams, TQueryParams, TBodyParams, TResponse, THeaders, TMode>,
+): CherryRoute<TPathParams, TQueryParams, TBodyParams, TResponse, THeaders, TMode> {
   // validate HTTP method
   v.parse(HttpMethodSchema, config.method);
 
@@ -43,7 +46,8 @@ export function route<
     }
   }
 
-  return config as CherryRoute<TPathParams, TQueryParams, TBodyParams, TResponse>;
+  if (config.headerParams) checkHeaderNames(config.headerParams.entries);
+  return config;
 }
 
 function getSchemaKeys(schema: v.BaseSchema<any, any, any>): string[] {

@@ -287,6 +287,58 @@ await api.posts.get({ id: 1 });
 await api.users.get({ id: 42 });
 ```
 
+### Operation headers and grouped inputs
+
+Declare caller-supplied headers with a Valibot object schema. Adding `headerParams`
+switches that route to grouped input for both registered methods and `client.call()`.
+
+```ts
+const update = route({
+  method: "PATCH",
+  path: path`/items/${param("id")}`,
+  pathParams: v.object({ id: v.number() }),
+  bodyParams: v.object({ id: v.string() }),
+  headerParams: v.object({
+    "If-Match": v.string(),
+    "Idempotency-Key": v.optional(v.string()),
+  }),
+  response: v.object({ id: v.string() }),
+});
+
+const api = createCherryClient({
+  baseUrl: "https://api.example.com",
+  routes: { update },
+  headers: () => ({ Authorization: `Bearer ${token}` }),
+  reservedHeaders: ["X-Service-Token"], // supplied by a custom fetcher
+});
+
+await api.update({
+  path: { id: 42 },
+  body: { id: "replacement" },
+  headers: { "If-Match": '"v3"' },
+});
+```
+
+Each declared schema receives only its own group (`path`, `query`, `body`, or
+`headers`). Pass an empty object for a group with only optional fields.
+Use `inputMode: "grouped"` for the same isolation on routes without headers.
+Existing routes default to flat input, where each schema receives the entire
+object. Use grouped input when names overlap or schemas preserve unknown keys.
+
+- Use the exact declared spelling in TypeScript. Cherry rejects undeclared
+  header keys before and after validation. Schema outputs must be strings.
+  Optional values of `undefined` are omitted.
+- HTTP name comparisons ignore case. Duplicate declarations, invalid names,
+  and declarations of `Authorization`, `Proxy-Authorization`, `Cookie`,
+  `X-API-Key`, or `Content-Type` fail when defining the route.
+- Supply credentials through client `headers()` or a custom fetcher. List
+  additional fetcher-owned names in `reservedHeaders` because Cherry cannot
+  inspect headers added inside a fetcher. The fetcher controls the final request.
+- Client `Content-Type` replaces the default `application/json` regardless of
+  casing. Cherry still serializes the body as JSON. Duplicate client names,
+  operation values colliding with client or reserved names, invalid header
+  values, and schema failures return a request `ValidationError` before fetch.
+
 ### Dynamic Headers
 
 Provide headers dynamically (supports async for token refresh):
