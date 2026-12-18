@@ -293,6 +293,50 @@ await api.posts.get({ id: 1 });
 await api.users.get({ id: 42 });
 ```
 
+### Top-level JSON arrays
+
+Use `v.array(...)` as the entire `bodyParams` schema. If the body is the only
+input, pass the array directly to the registered method or to `client.call()`.
+
+```typescript
+const publishers = v.array(v.object({ name: v.string() }));
+const publish = route({
+  method: "POST",
+  path: path`/publishers`,
+  bodyParams: publishers,
+  response: v.boolean(),
+});
+
+const api = createCherryClient({ baseUrl: "https://api.example.com", routes: { publish } });
+await api.publish([{ name: "ci" }]); // Sends [{"name":"ci"}]
+await api.call(publish, []); // Sends []
+```
+
+With path or query parameters, use `inputMode: "grouped"` so each schema gets
+its own value. Header and cookie schemas already enable grouped input.
+
+```typescript
+const replace = route({
+  method: "PUT",
+  path: path`/packages/${param("id")}`,
+  pathParams: v.object({ id: v.string() }),
+  queryParams: v.object({ preview: v.boolean() }),
+  inputMode: "grouped",
+  bodyParams: publishers,
+  response: v.boolean(),
+});
+
+await api.call(replace, {
+  path: { id: "demo" },
+  query: { preview: false },
+  body: [{ name: "ci" }],
+});
+```
+
+This sends `[{"name":"ci"}]` to `/packages/demo?preview=false`. Cherry serializes
+the validated array, including any schema transformations. Invalid elements
+produce a request `ValidationError` before the fetcher runs.
+
 ### Operation headers and grouped inputs
 
 Declare caller-supplied headers with a Valibot object schema. Adding `headerParams`

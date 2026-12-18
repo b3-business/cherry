@@ -33,6 +33,7 @@ export type CherryRoute<
   path: PathTemplate;
   pathParams?: TPathParams;
   queryParams?: TQueryParams;
+  /** Schema for the entire JSON body. Use grouped input for arrays with path or query params. */
   bodyParams?: TBodyParams;
   headerParams?: THeaders;
   cookieParams?: TCookies;

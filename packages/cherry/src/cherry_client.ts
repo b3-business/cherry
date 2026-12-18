@@ -136,7 +136,7 @@ export function createCherryClient<TRoutes extends RouteTree | undefined = undef
       queryParams = result.output;
     }
 
-    let bodyParams: Record<string, unknown> | undefined;
+    let bodyParams: unknown;
     if (route.bodyParams) {
       const result = v.safeParse(route.bodyParams, grouped ? input?.body : params);
       if (!result.success) throw new ValidationError("request", result.issues);
